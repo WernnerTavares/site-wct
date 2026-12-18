@@ -17,7 +17,7 @@ D = {
     'descritor': 'Perícias · Laudos · Consultoria condominial',
     # URL do app da Web do Google Apps Script que recebe o formulário com anexos
     # (ver ../formulario/LEIA-ME.md). Vazio = o formulário abre o WhatsApp, sem anexos.
-    'form_url': '',
+    'form_url': 'https://script.google.com/macros/s/AKfycbz0Aarv4PZfgYdeKXV8-juSOKLZkaQTGgwdHCsjFSaCo1xtC1IQ3H3kyUalIKpJiT_U/exec',
     'zap': {
         'DF': {'texto': '(61) 98177-8172', 'num': '5561981778172', 'rotulo': 'Brasília (DF)'},
         'GO': {'texto': '(62) 99342-3774', 'num': '5562993423774', 'rotulo': 'Goiânia (GO)'},
