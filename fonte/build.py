@@ -72,6 +72,22 @@ def zap(uf, msg='Olá! Vim pelo site da WCT Engenharia.'):
     return f'https://wa.me/{D["zap"][uf]["num"]}?text={quote(msg)}'
 
 
+# ---------- retrato ----------
+ALT_FOTO = 'Engenheiro civil Wernner Castro Tavares, responsável técnico da WCT Engenharia'
+
+def foto(c):
+    a = lambda n: c.asset('img/' + n)
+    s = '(max-width: 860px) 80vw, 440px'
+    return (f'<figure class="retrato"><picture>'
+            f'<source type="image/webp" srcset="{a("wernner-castro-tavares-480.webp")} 480w, {a("wernner-castro-tavares-800.webp")} 800w" sizes="{s}">'
+            f'<img src="{a("wernner-castro-tavares-800.jpg")}" srcset="{a("wernner-castro-tavares-480.jpg")} 480w, {a("wernner-castro-tavares-800.jpg")} 800w" '
+            f'sizes="{s}" width="800" height="1000" alt="{ALT_FOTO}" loading="lazy" decoding="async"></picture></figure>')
+
+def rosto(c):
+    return (f'<picture><source type="image/webp" srcset="{c.asset("img/wernner-rosto.webp")}">'
+            f'<img src="{c.asset("img/wernner-rosto.jpg")}" width="88" height="88" alt="" decoding="async"></picture>')
+
+
 # ---------- blocos comuns ----------
 def header(c, current):
     items = ''.join(
@@ -252,8 +268,7 @@ def home():
     </div>
     <aside class="ficha" aria-label="Responsável técnico">
       <small>Responsável técnico</small>
-      <strong>{e(D['resp'])}</strong>
-      <p class="cargo">{e(D['cargo'])}</p>
+      <div class="who">{rosto(c)}<div><strong>{e(D['resp'])}</strong><p class="cargo">{e(D['cargo'])}</p></div></div>
       <ul>
         <li>{nb(D['crea'])}</li>
         <li>Pós-graduado em auditoria, avaliação, patologia e perícia</li>
@@ -287,20 +302,21 @@ def home():
 </section>
 
 <section class="sec" aria-labelledby="rt-t">
-  <div class="wrap rt">
+  <div class="wrap rt foto">
+    {foto(c)}
     <div>
       <span class="kicker">Responsável técnico</span>
       <h2 id="rt-t" class="sr">Responsável técnico</h2>
       <p class="nome">{e(D['resp'])}</p>
       <p class="cargo">{e(D['cargo'])}</p>
       <p class="crea">{nb(D['crea'])}</p>
-      <div style="margin-top:24px">
+      <div style="margin-top:22px">
         <p>Na WCT, você fala diretamente com o engenheiro que faz a vistoria e assina o laudo. Quando o trabalho exige outra especialidade, a WCT conta com parceiros.</p>
         <p>A experiência em projeto de estruturas e fundações ajuda a ir além do sintoma: entender por que a trinca, o recalque ou a infiltração aconteceram.</p>
       </div>
-      <p style="margin-top:24px"><a class="link arrow" href="{c.url('sobre')}">Formação e cursos</a></p>
+      <ul class="checks" style="margin-top:26px">{creds}</ul>
+      <p style="margin-top:22px"><a class="link arrow" href="{c.url('sobre')}">Formação e cursos</a></p>
     </div>
-    <ul class="checks">{creds}</ul>
   </div>
 </section>
 
@@ -420,15 +436,16 @@ def sobre():
   </div>
 </section>
 <section class="sec soft" aria-labelledby="rt-t">
-  <div class="wrap rt">
+  <div class="wrap rt foto">
+    {foto(c)}
     <div>
       <span class="kicker">Responsável técnico</span>
       <h2 id="rt-t" class="nome">{e(D['resp'])}</h2>
       <p class="cargo">{e(D['cargo'])}</p>
       <p class="crea">{nb(D['crea'])}</p>
-      <p style="margin-top:24px">Atua como perito, consultor, projetista e construtor. Baseado em Goiânia e com atuação frequente em Brasília, acompanha pessoalmente os trabalhos nas duas cidades.</p>
+      <p style="margin-top:22px">Atua como perito, consultor, projetista e construtor. Baseado em Goiânia e com atuação frequente em Brasília, acompanha pessoalmente os trabalhos nas duas cidades.</p>
+      <ul class="checks" style="margin-top:26px">{creds}</ul>
     </div>
-    <ul class="checks">{creds}</ul>
   </div>
 </section>
 <section class="sec" aria-labelledby="c-t">
@@ -445,6 +462,7 @@ def sobre():
 </section>'''
     ld = [breadcrumb_ld('sobre', 'Sobre'),
           {'@context': 'https://schema.org', '@type': 'Person', 'name': D['resp'], 'jobTitle': 'Engenheiro civil e perito',
+           'image': SITE + '/assets/img/wernner-castro-tavares-800.jpg',
            'worksFor': {'@id': SITE + '/#empresa'},
            'alumniOf': {'@type': 'CollegeOrUniversity', 'name': 'Universidade de Brasília'}}]
     return page(c, 'sobre', 'Sobre a WCT Engenharia e o engenheiro responsável',
