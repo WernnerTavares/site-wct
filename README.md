@@ -19,7 +19,7 @@ Inclui sitemap.xml, robots.txt, CNAME (www.wct.eng.br), dados estruturados (sche
 ## Padrões
 - Marca oficial 2026 (marca/logo-oficial-2026), cores #BC1924, #414142, #939598 (não usar em texto), #3D1217; fonte Ubuntu (woff2 recortada para português).
 - Silhueta de edifícios oficial da papelaria (skyline.py, semente 42), usada como transição entre seções; sobe ao rolar a página (desligada para quem pede menos movimento).
-- Formulário de contato sem servidor: monta a mensagem e abre o WhatsApp (Goiânia -> 62; Brasília/outras -> 61) ou o e-mail. Nada é armazenado; o site não usa cookies.
+- Formulário de contato com anexos (pedido de 18/12/2026): envia para o Google Drive e o e-mail da WCT por um Google Apps Script (ver formulario/LEIA-ME.md). Enquanto 'form_url' estiver vazio em conteudo.py, o formulário abre o WhatsApp (Goiânia -> 62; demais -> 61). O site não usa cookies; aviso de privacidade na página de contato.
 - IBAPE fora de todos os materiais: os cursos feitos no IBAPE aparecem sem o nome do instituto.
 
 ## Verificação (18/12/2026)

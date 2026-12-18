@@ -15,6 +15,9 @@ D = {
     'instagram': 'wct_engenharia',
     'local': 'Goiânia (GO) · Brasília (DF)',
     'descritor': 'Perícias · Laudos · Consultoria condominial',
+    # URL do app da Web do Google Apps Script que recebe o formulário com anexos
+    # (ver ../formulario/LEIA-ME.md). Vazio = o formulário abre o WhatsApp, sem anexos.
+    'form_url': '',
     'zap': {
         'DF': {'texto': '(61) 98177-8172', 'num': '5561981778172', 'rotulo': 'Brasília (DF)'},
         'GO': {'texto': '(62) 99342-3774', 'num': '5562993423774', 'rotulo': 'Goiânia (GO)'},

@@ -150,7 +150,7 @@ def footer(c):
       <li>Responsável técnico: Eng. Civil {e(D['resp'])}</li>
       <li>{nb(D['crea'])}</li>
     </ul></div>
-    <div class="legal"><span>© {ANO} {e(D['razao'])}</span><span>Este site não usa cookies nem guarda dados de visitantes.</span></div>
+    <div class="legal"><span>© {ANO} {e(D['razao'])}</span><span>Este site não usa cookies. <a href="{c.url('contato', '#privacidade')}">Privacidade</a></span></div>
   </div>
 </footer>'''
 
@@ -478,16 +478,20 @@ def contato():
     {crumbs(c, 'Contato')}
     <span class="kicker">Contato</span>
     <h1>Fale com o engenheiro</h1>
-    <p class="lead">Descreva o problema e, se puder, envie fotos pelo WhatsApp. O retorno vem do próprio engenheiro responsável.</p>
+    <p class="lead">Descreva o problema e, se tiver, envie fotos ou documentos. O retorno vem do próprio engenheiro responsável.</p>
   </div>
 </section>
 <section class="sec">
   <div class="wrap contact">
     <div>
       <h2 style="margin-bottom:8px">Envie sua mensagem</h2>
-      <p class="note" style="margin-bottom:24px">Ao enviar, a mensagem abre no seu WhatsApp já preenchida. Nada fica guardado neste site.</p>
-      <form id="form-contato" data-df="{z['DF']['num']}" data-go="{z['GO']['num']}" data-email="{D['email']}" novalidate>
+      <p class="note" style="margin-bottom:24px">Informe um telefone ou e-mail para o retorno.</p>
+      <form id="form-contato" data-endpoint="{e(D.get('form_url', ''))}" data-demo="{'1' if PREVIA else ''}" data-df="{z['DF']['num']}" data-go="{z['GO']['num']}" novalidate>
         <div><label for="f-nome">Seu nome</label><input id="f-nome" name="nome" autocomplete="name" required></div>
+        <div class="row">
+          <div><label for="f-tel">WhatsApp ou telefone</label><input id="f-tel" name="telefone" type="tel" inputmode="tel" autocomplete="tel"></div>
+          <div><label for="f-email">E-mail</label><input id="f-email" name="email" type="email" autocomplete="email"></div>
+        </div>
         <div class="row">
           <div><label for="f-perfil">Você é</label><select id="f-perfil" name="perfil">
             <option value="">Selecione</option><option>Síndico ou administradora</option><option>Proprietário</option><option>Advogado</option><option>Outro</option></select></div>
@@ -497,11 +501,23 @@ def contato():
         <div><label for="f-assunto">Assunto</label><select id="f-assunto" name="assunto">
           <option value="">Selecione</option><option>Perícia ou laudo</option><option>Consultoria para condomínio</option><option>Projeto estrutural ou de fundações</option><option>Fiscalização de obra</option><option>Outro assunto</option></select></div>
         <div><label for="f-msg">O que está acontecendo?</label><textarea id="f-msg" name="mensagem" required></textarea></div>
-        <div class="btns" style="margin-top:4px">
-          <button class="btn btn-red" type="submit">Enviar pelo WhatsApp</button>
-          <button class="btn btn-line" type="button" id="form-email">Enviar por e-mail</button>
+        <div id="f-anexos" hidden>
+          <span class="lbl" id="f-arq-t">Fotos ou documentos <span class="opt">(opcional)</span></span>
+          <div class="drop">
+            <input id="f-arq" name="arquivos" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" aria-labelledby="f-arq-t f-arq-b">
+            <label for="f-arq" class="btn btn-line" id="f-arq-b">Escolher arquivos</label>
+            <span class="note" id="f-info">Nenhum arquivo escolhido</span>
+          </div>
+          <p class="note" style="margin-top:6px">Até 5 arquivos e 15 MB no total. As fotos são reduzidas automaticamente antes do envio.</p>
+          <ul class="files" id="f-lista"></ul>
         </div>
-        <p class="sent" id="form-ok" role="status">Mensagem pronta. Se nada abriu, <a id="form-link" href="#">abra por aqui</a>.</p>
+        <div class="hp" aria-hidden="true"><label for="f-site">Deixe este campo vazio</label><input id="f-site" name="site" tabindex="-1" autocomplete="off"></div>
+        <div class="btns" style="margin-top:4px">
+          <button class="btn btn-red" type="submit" id="f-enviar">Enviar mensagem</button>
+          <a class="btn btn-line" id="f-zap" href="{zap('DF')}" rel="noopener">Prefiro o WhatsApp</a>
+        </div>
+        <p class="sent" id="form-ok" role="status" aria-live="polite"></p>
+        <p class="note" id="privacidade">Privacidade: os dados e arquivos enviados são usados só para responder ao seu contato e preparar a proposta. Ficam guardados no e-mail e no Google Drive da WCT Engenharia e não são repassados a terceiros. Para pedir a exclusão, escreva para {D['email']}.</p>
       </form>
     </div>
     <div>
