@@ -1,0 +1,552 @@
+"""Gera o site estático da WCT Engenharia.
+
+Uso:
+  python3 build.py            -> gera ../docs (versão de produção, links limpos)
+  python3 build.py --previa D -> gera a pasta D com links para index.html (prévia sem servidor)
+
+Textos e dados ficam em conteudo.py. A silhueta de edifícios é a oficial da papelaria
+(skyline.py, semente 42, mesma rampa da folha timbrada e dos slides).
+"""
+import datetime, html, json, os, random, shutil, sys
+
+import skyline as SK
+from conteudo import SITE, D, NAV, PUBLICOS, ETAPAS, CREDENCIAIS, CURSOS, SERVICOS
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PREVIA = '--previa' in sys.argv
+OUT = sys.argv[sys.argv.index('--previa') + 1] if PREVIA else os.path.join(HERE, '..', 'docs')
+ANO = datetime.date.today().year
+VER = datetime.date.today().strftime('%Y%m%d')
+e = html.escape
+SEARCH = ('<meta name="claude:search" content="Prévia do site institucional da WCT Engenharia, empresa de perícias, laudos e consultoria condominial. '
+          'Páginas de serviços, sobre e contato com formulário que abre o WhatsApp. Visual branco e grafite com acentos vermelhos e silhueta de edifícios.">\n')
+BANNER = ('<div style="background:#3D1217;color:#fff;font-size:13px;text-align:center;padding:7px 12px">'
+          'Prévia para aprovação: ainda não publicada em www.wct.eng.br</div>\n')
+nb = lambda t: ' · '.join(f'<span class="nw">{html.escape(p)}</span>' for p in t.split(' · '))
+
+
+# ---------- silhueta ----------
+def _sky_paths():
+    W, H = 1600.0, 270.0
+    env = SK.ramp(0.18, 1.0, 0.15, 0.9)
+    r = random.Random(42)
+    b = SK._layer(W, H, r, env, 0.5, 0.97, H * 0.12, H * 0.3, H * 0.02, H * 0.09, 0.06)
+    f = SK._layer(W, H, r, lambda t: env(t) * 0.62, 0.4, 0.95, H * 0.12, H * 0.28, H * 0.04, H * 0.2, 0.2)
+    p = lambda rects: ''.join(f'M{x:.1f} {y:.1f}h{w:.1f}v{h:.1f}h{-w:.1f}z' for x, y, w, h in rects)
+    return p(b), p(f)
+
+SKY_B, SKY_F = _sky_paths()
+
+def sky(scroll=True):
+    cls = 'sky scroll' if scroll else 'sky'
+    return (f'<div class="{cls}" aria-hidden="true"><svg viewBox="0 0 1600 270" preserveAspectRatio="xMaxYMax slice" '
+            f'focusable="false"><path class="b" d="{SKY_B}"/><path class="f" d="{SKY_F}"/></svg></div>')
+
+
+# ---------- links ----------
+class Ctx:
+    def __init__(self, depth, absolute=False):
+        self.depth, self.absolute = depth, absolute
+
+    @property
+    def pre(self):
+        if self.absolute:
+            return '/'
+        return '../' * self.depth
+
+    def url(self, slug='', anchor=''):
+        if PREVIA:
+            u = self.pre + (f'{slug}/index.html' if slug else 'index.html')
+        else:
+            u = self.pre + (f'{slug}/' if slug else '')
+            if not u:
+                u = './'
+        return u + anchor
+
+    def asset(self, path):
+        return f'{self.pre}assets/{path}'
+
+
+def zap(uf, msg='Olá! Vim pelo site da WCT Engenharia.'):
+    from urllib.parse import quote
+    return f'https://wa.me/{D["zap"][uf]["num"]}?text={quote(msg)}'
+
+
+# ---------- blocos comuns ----------
+def header(c, current):
+    items = ''.join(
+        f'<li><a href="{c.url(slug)}"{" aria-current=\"page\"" if slug == current else ""}>{e(lbl)}</a></li>'
+        for lbl, slug in NAV)
+    return f'''<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="{c.url()}" aria-label="WCT Engenharia, página inicial"><img src="{c.asset('img/wct-logo-horizontal.svg')}" alt="WCT Engenharia" width="184" height="51"></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><i></i>Menu</button>
+    <nav class="menu" id="menu" aria-label="Principal">
+      <ul>{items}</ul>
+      <a class="btn btn-red" href="{c.url('contato')}"{' aria-current="page"' if current == 'contato' else ''}>Contato</a>
+    </nav>
+  </div>
+</header>'''
+
+
+def cta(c, titulo='Precisa de um diagnóstico técnico?',
+        texto='Conte o que está acontecendo. Quem responde é o próprio engenheiro responsável.'):
+    z = D['zap']
+    return f'''<section class="cta" aria-labelledby="cta-t">
+  <div class="wrap">
+    <div>
+      <span class="kicker">Atendimento</span>
+      <h2 id="cta-t">{e(titulo)}</h2>
+      <p class="lead" style="margin-top:16px">{e(texto)}</p>
+    </div>
+    <div class="btns">
+      <a class="btn btn-red" href="{zap('DF')}" rel="noopener"><span>WhatsApp Brasília</span><b>{z['DF']['texto']}</b></a>
+      <a class="btn btn-red" href="{zap('GO')}" rel="noopener"><span>WhatsApp Goiânia</span><b>{z['GO']['texto']}</b></a>
+      <a class="btn btn-line arrow" href="{c.url('contato')}">Formulário de contato</a>
+    </div>
+  </div>
+</section>
+{sky()}'''
+
+
+def footer(c):
+    z = D['zap']
+    svcs = ''.join(f'<li><a href="{c.url(s["slug"])}">{e(s["nav"] if s["nav"] != "Projetos" else "Projetos estruturais")}</a></li>' for s in SERVICOS)
+    return f'''<footer class="foot">
+  <div class="wrap">
+    <div class="brand">
+      <img src="{c.asset('img/wct-logo-horizontal-negativo.svg')}" alt="WCT Engenharia" width="184" height="51">
+      <p>{e(D['descritor'])}</p>
+      <p>{e(D['local'])}</p>
+    </div>
+    <nav aria-label="Serviços"><h2>Serviços</h2><ul>{svcs}</ul></nav>
+    <div><h2>Contato</h2><ul>
+      <li><a href="{zap('DF')}" rel="noopener">WhatsApp DF {z['DF']['texto']}</a></li>
+      <li><a href="{zap('GO')}" rel="noopener">WhatsApp GO {z['GO']['texto']}</a></li>
+      <li><a href="mailto:{D['email']}">{D['email']}</a></li>
+      <li><a href="https://www.instagram.com/{D['instagram']}/" rel="noopener">Instagram @{D['instagram']}</a></li>
+    </ul></div>
+    <div><h2>Empresa</h2><ul>
+      <li><a href="{c.url('sobre')}">Sobre a WCT</a></li>
+      <li>{e(D['razao'])}</li>
+      <li>CNPJ {D['cnpj']}</li>
+      <li>Responsável técnico: Eng. Civil {e(D['resp'])}</li>
+      <li>{nb(D['crea'])}</li>
+    </ul></div>
+    <div class="legal"><span>© {ANO} {e(D['razao'])}</span><span>Este site não usa cookies nem guarda dados de visitantes.</span></div>
+  </div>
+</footer>'''
+
+
+def jsonld_org():
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'ProfessionalService',
+        '@id': SITE + '/#empresa',
+        'name': D['empresa'],
+        'legalName': D['razao'],
+        'taxID': D['cnpj'],
+        'url': SITE + '/',
+        'logo': SITE + '/assets/img/wct-logo-vertical.png',
+        'image': SITE + '/assets/img/og-wct.png',
+        'description': 'Perícias, laudos técnicos e consultoria de engenharia para condomínios em Goiânia e Brasília.',
+        'email': D['email'],
+        'telephone': '+55-61-98177-8172',
+        'contactPoint': [
+            {'@type': 'ContactPoint', 'telephone': '+55-61-98177-8172', 'contactType': 'customer service', 'areaServed': 'BR-DF', 'availableLanguage': 'pt-BR'},
+            {'@type': 'ContactPoint', 'telephone': '+55-62-99342-3774', 'contactType': 'customer service', 'areaServed': 'BR-GO', 'availableLanguage': 'pt-BR'},
+        ],
+        'areaServed': [
+            {'@type': 'City', 'name': 'Goiânia'}, {'@type': 'City', 'name': 'Brasília'},
+            {'@type': 'State', 'name': 'Goiás'}, {'@type': 'State', 'name': 'Distrito Federal'},
+        ],
+        'founder': {'@type': 'Person', 'name': D['resp'], 'jobTitle': 'Engenheiro civil e perito',
+                    'alumniOf': {'@type': 'CollegeOrUniversity', 'name': 'Universidade de Brasília'}},
+        'knowsAbout': ['Perícia de engenharia', 'Laudo técnico', 'Inspeção predial', 'Patologia das construções',
+                       'Consultoria condominial', 'Avaliação de imóveis', 'Projeto estrutural', 'Projeto de fundações'],
+        'sameAs': [f'https://www.instagram.com/{D["instagram"]}/'],
+    }
+
+
+def page(c, path, title, desc, body, current='', ld=None, robots='index,follow', show_cta=True):
+    canon = SITE + '/' + (path + '/' if path else '')
+    lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
+    full_title = title if 'WCT' in title else f'{title} | WCT Engenharia'
+    return f'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(full_title)}</title>
+{SEARCH if PREVIA else ''}<meta name="description" content="{e(desc)}">
+<meta name="robots" content="{robots}">
+<link rel="canonical" href="{canon}">
+<meta name="theme-color" content="#414142">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="WCT Engenharia">
+<meta property="og:title" content="{e(full_title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{canon}">
+<meta property="og:image" content="{SITE}/assets/img/og-wct.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{c.asset('img/favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="{c.asset('img/favicon-32.png')}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{c.asset('img/apple-touch-icon.png')}">
+<link rel="preload" href="{c.asset('fonts/ubuntu-regular.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{c.asset('fonts/ubuntu-medium.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{c.asset("css/site.css")}{"" if PREVIA else "?v=" + VER}">
+{lds}
+</head>
+<body>
+{BANNER if PREVIA else ''}{header(c, current)}
+<main id="conteudo">
+{body}
+{cta(c) if show_cta else sky()}
+</main>
+{footer(c)}
+<script src="{c.asset("js/site.js")}{"" if PREVIA else "?v=" + VER}" defer></script>
+</body>
+</html>
+'''
+
+
+def crumbs(c, name):
+    return (f'<ol class="crumbs"><li><a href="{c.url()}">Início</a></li><li aria-current="page">{e(name)}</li></ol>')
+
+
+def breadcrumb_ld(path, name):
+    return {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Início', 'item': SITE + '/'},
+        {'@type': 'ListItem', 'position': 2, 'name': name, 'item': f'{SITE}/{path}/'}]}
+
+
+# ---------- páginas ----------
+def home():
+    c = Ctx(0)
+    z = D['zap']
+    pubs = ''.join(f'<article><h3>{e(t)}</h3><p>{e(p)}</p></article>' for t, p in PUBLICOS)
+    def card(s, main):
+        tags = ''.join(f'<li>{e(t)}</li>' for t, _ in s['itens']) if main else ''
+        return (f'<a class="card{" main" if main else ""}" href="{c.url(s["slug"])}">'
+                f'<h3>{e(s["h1"] if main else s["kicker"])}</h3>' + ('' if main else f'<p>{e(s["resumo"])}</p>')
+                + (f'<ul class="tags">{tags}</ul>' if tags else '')
+                + '<span class="link arrow">Saiba mais</span></a>')
+    cards = ''.join(card(s, i < 2) for i, s in enumerate(SERVICOS))
+    steps = ''.join(f'<li><h3>{e(t)}</h3><p>{e(p)}</p></li>' for t, p in ETAPAS)
+    creds = ''.join(f'<li>{e(x)}</li>' for x in CREDENCIAIS)
+    body = f'''<section class="hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div>
+      <span class="kicker">Engenharia diagnóstica</span>
+      <h1 id="h1">Perícias, laudos e consultoria para condomínios em Goiânia e Brasília</h1>
+      <p class="lead">Diagnóstico técnico de edificações conduzido diretamente pelo engenheiro responsável, com laudos fundamentados nas normas da ABNT e escritos em linguagem clara.</p>
+      <div class="btns">
+        <a class="btn btn-red arrow" href="{c.url('contato')}">Solicitar atendimento</a>
+        <a class="btn btn-line" href="#servicos">Conhecer os serviços</a>
+      </div>
+      <p class="zap">WhatsApp: <a href="{zap('DF')}" rel="noopener">{z['DF']['texto']}</a> (DF) · <a href="{zap('GO')}" rel="noopener">{z['GO']['texto']}</a> (GO)</p>
+    </div>
+    <aside class="ficha" aria-label="Responsável técnico">
+      <small>Responsável técnico</small>
+      <strong>{e(D['resp'])}</strong>
+      <p class="cargo">{e(D['cargo'])}</p>
+      <ul>
+        <li>{nb(D['crea'])}</li>
+        <li>Pós-graduado em auditoria, avaliação, patologia e perícia</li>
+        <li>Formado em engenharia civil pela UnB</li>
+      </ul>
+      <a class="link arrow" href="{c.url('sobre')}">Conhecer o engenheiro</a>
+    </aside>
+  </div>
+  {sky(scroll=False)}
+</section>
+
+<section class="sec dark pub" aria-labelledby="pub-t" style="padding-top:clamp(48px,7vw,88px)">
+  <div class="wrap">
+    <div class="head"><span class="kicker">Para quem</span><h2 id="pub-t">Diagnóstico técnico para quem precisa decidir com segurança</h2></div>
+    <div class="grid g3">{pubs}</div>
+  </div>
+</section>
+
+<section class="sec" id="servicos" aria-labelledby="svc-t">
+  <div class="wrap">
+    <div class="head"><span class="kicker">Serviços</span><h2 id="svc-t">Serviços para edificações e condomínios</h2><p class="lead">Perícias, laudos e consultoria condominial são o centro do trabalho. Projetos e fiscalização de obras dão a base técnica.</p></div>
+    <div class="svc">{cards}</div>
+  </div>
+</section>
+
+<section class="sec soft" aria-labelledby="met-t">
+  <div class="wrap">
+    <div class="head"><span class="kicker">Como funciona</span><h2 id="met-t">Do primeiro contato ao laudo</h2></div>
+    <ol class="steps grid g4">{steps}</ol>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="rt-t">
+  <div class="wrap rt">
+    <div>
+      <span class="kicker">Responsável técnico</span>
+      <h2 id="rt-t" class="sr">Responsável técnico</h2>
+      <p class="nome">{e(D['resp'])}</p>
+      <p class="cargo">{e(D['cargo'])}</p>
+      <p class="crea">{nb(D['crea'])}</p>
+      <div style="margin-top:24px">
+        <p>Na WCT, você fala diretamente com o engenheiro que faz a vistoria e assina o laudo. Quando o trabalho exige outra especialidade, a WCT conta com parceiros.</p>
+        <p>A experiência em projeto de estruturas e fundações ajuda a ir além do sintoma: entender por que a trinca, o recalque ou a infiltração aconteceram.</p>
+      </div>
+      <p style="margin-top:24px"><a class="link arrow" href="{c.url('sobre')}">Formação e cursos</a></p>
+    </div>
+    <ul class="checks">{creds}</ul>
+  </div>
+</section>
+
+<section class="sec soft" aria-labelledby="exp-t">
+  <div class="wrap feature">
+    <div>
+      <span class="kicker">Experiência</span>
+      <h2 id="exp-t">Obras públicas de segurança viária</h2>
+      <p class="big" style="margin-top:18px">Fiscalização de obras de segurança viária para a GOINFRA, por meio do consórcio contratante.</p>
+      <p style="margin-top:18px"><a class="link arrow" href="{c.url('fiscalizacao-de-obras')}">Fiscalização de obras</a></p>
+    </div>
+    <div>
+      <span class="kicker">Onde atendemos</span>
+      <h2>Goiânia e Brasília</h2>
+      <div class="place">
+        <div><b>Goiânia (GO)</b><span>e região metropolitana</span></div>
+        <div><b>Brasília (DF)</b><span>e entorno</span></div>
+      </div>
+      <p class="muted" style="margin-top:18px">Outras localidades sob consulta.</p>
+    </div>
+  </div>
+</section>'''
+    return page(c, '', 'WCT Engenharia | Perícias, laudos e consultoria condominial em Goiânia e Brasília',
+                'Perícias, laudos técnicos e consultoria para condomínios em Goiânia e Brasília, com atendimento direto do engenheiro civil e perito responsável.',
+                body, '', [jsonld_org()])
+
+
+def servico(s):
+    c = Ctx(1)
+    itens = ''.join(f'<article><h3>{e(t)}</h3><p>{e(p)}</p></article>' for t, p in s['itens'])
+    quando = ''.join(f'<li>{e(x)}</li>' for x in s.get('quando', []))
+    normas = ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in s.get('normas', []))
+    normas_box = (f'<aside class="normas" aria-label="Referências técnicas"><h3>Referências técnicas</h3><dl>{normas}</dl></aside>' if normas else '')
+    sec_quando = ''
+    if quando:
+        sec_quando = f'''<section class="sec soft" aria-labelledby="q-t">
+  <div class="wrap two">
+    <div><span class="kicker">Quando contratar</span><h2 id="q-t" style="margin-bottom:24px">Situações comuns</h2><ul class="bul">{quando}</ul></div>
+    {normas_box}
+  </div>
+</section>'''
+    elif normas_box:
+        sec_quando = f'<section class="sec soft"><div class="wrap two"><div></div>{normas_box}</div></section>'
+    dest = ''
+    if s.get('destaque'):
+        t, p = s['destaque']
+        dest = f'''<section class="sec dark" aria-labelledby="d-t">
+  <div class="wrap feature">
+    <div><span class="kicker">Diferencial</span><h2 id="d-t">{e(t)}</h2></div>
+    <p class="big">{e(p)}</p>
+  </div>
+</section>'''
+    faq = ''
+    if s.get('faq'):
+        qs = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in s['faq'])
+        faq = f'''<section class="sec" aria-labelledby="f-t">
+  <div class="wrap two">
+    <div><span class="kicker">Dúvidas frequentes</span><h2 id="f-t">Perguntas comuns</h2></div>
+    <div class="faq">{qs}</div>
+  </div>
+</section>'''
+    outros = ''.join(f'<a class="arrow" href="{c.url(o["slug"])}">{e(o["h1"])}</a>' for o in SERVICOS if o is not s)
+    body = f'''<section class="page-head">
+  <div class="wrap">
+    {crumbs(c, s['kicker'])}
+    <span class="kicker">{e(s['kicker'])}</span>
+    <h1>{e(s['h1'])}</h1>
+    <p class="lead">{e(s['lead'])}</p>
+    <div class="btns">
+      <a class="btn btn-red arrow" href="{c.url('contato')}">Solicitar atendimento</a>
+      <a class="btn btn-line" href="{zap('DF')}" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+</section>
+<section class="sec" aria-labelledby="i-t">
+  <div class="wrap">
+    <div class="head"><span class="kicker">O que inclui</span><h2 id="i-t">Serviços</h2></div>
+    <div class="items">{itens}</div>
+  </div>
+</section>
+{sec_quando}
+{dest}
+{faq}
+<section class="sec{' soft' if not faq and not dest else ''}" style="padding-top:{'0' if faq else 'var(--sec)'}">
+  <div class="wrap"><h2 class="sr">Outros serviços</h2><p class="muted" style="margin-bottom:16px">Outros serviços da WCT</p><nav class="others" aria-label="Outros serviços">{outros}</nav></div>
+</section>'''
+    ld = [breadcrumb_ld(s['slug'], s['kicker']),
+          {'@context': 'https://schema.org', '@type': 'Service', 'name': s['h1'], 'description': s['desc'],
+           'provider': {'@id': SITE + '/#empresa'}, 'areaServed': ['Goiânia', 'Brasília'],
+           'url': f'{SITE}/{s["slug"]}/'}]
+    return page(c, s['slug'], s['title'], s['desc'], body, s['slug'], ld)
+
+
+def sobre():
+    c = Ctx(1)
+    creds = ''.join(f'<li>{e(x)}</li>' for x in CREDENCIAIS)
+    cursos = ''.join(f'<li>{e(x)}</li>' for x in CURSOS)
+    pilares = [
+        ('Especialização', 'Pós-graduação em perícia e patologia das construções e normas técnicas citadas em cada laudo.'),
+        ('Visão de projetista', 'Quem calcula estruturas e fundações entende a causa do problema, e não só o sintoma.'),
+        ('Atendimento direto', 'O cliente fala com o engenheiro responsável, do primeiro contato à entrega do laudo.'),
+        ('Clareza', 'Conclusões explicadas em linguagem que síndicos e proprietários entendem.'),
+    ]
+    pil = ''.join(f'<article><h3>{e(t)}</h3><p>{e(p)}</p></article>' for t, p in pilares)
+    body = f'''<section class="page-head">
+  <div class="wrap">
+    {crumbs(c, 'Sobre')}
+    <span class="kicker">Sobre a WCT</span>
+    <h1>Engenharia diagnóstica com atendimento direto do engenheiro</h1>
+    <p class="lead">A WCT Engenharia atua desde 2020 com perícias, laudos, consultoria para condomínios, projetos e fiscalização de obras, com foco em Goiânia e Brasília.</p>
+  </div>
+</section>
+<section class="sec" aria-labelledby="p-t">
+  <div class="wrap">
+    <div class="head"><span class="kicker">Como a WCT trabalha</span><h2 id="p-t">Quatro compromissos</h2></div>
+    <div class="grid g4 pillars">{pil}</div>
+  </div>
+</section>
+<section class="sec soft" aria-labelledby="rt-t">
+  <div class="wrap rt">
+    <div>
+      <span class="kicker">Responsável técnico</span>
+      <h2 id="rt-t" class="nome">{e(D['resp'])}</h2>
+      <p class="cargo">{e(D['cargo'])}</p>
+      <p class="crea">{nb(D['crea'])}</p>
+      <p style="margin-top:24px">Atua como perito, consultor, projetista e construtor. Baseado em Goiânia e com atuação frequente em Brasília, acompanha pessoalmente os trabalhos nas duas cidades.</p>
+    </div>
+    <ul class="checks">{creds}</ul>
+  </div>
+</section>
+<section class="sec" aria-labelledby="c-t">
+  <div class="wrap">
+    <div class="head"><span class="kicker">Formação complementar</span><h2 id="c-t">Cursos</h2></div>
+    <ul class="bul cols">{cursos}</ul>
+  </div>
+</section>
+<section class="sec dark" aria-labelledby="x-t">
+  <div class="wrap feature">
+    <div><span class="kicker">Experiência</span><h2 id="x-t">Obras públicas de segurança viária</h2></div>
+    <p class="big">Fiscalização de obras de segurança viária para a GOINFRA (Agência Goiana de Infraestrutura e Transportes), por meio do consórcio contratante.</p>
+  </div>
+</section>'''
+    ld = [breadcrumb_ld('sobre', 'Sobre'),
+          {'@context': 'https://schema.org', '@type': 'Person', 'name': D['resp'], 'jobTitle': 'Engenheiro civil e perito',
+           'worksFor': {'@id': SITE + '/#empresa'},
+           'alumniOf': {'@type': 'CollegeOrUniversity', 'name': 'Universidade de Brasília'}}]
+    return page(c, 'sobre', 'Sobre a WCT Engenharia e o engenheiro responsável',
+                'Conheça a WCT Engenharia e o engenheiro civil e perito Wernner Castro Tavares (CREA-DF 23.896/D), com atuação em Goiânia e Brasília.',
+                body, 'sobre', ld)
+
+
+def contato():
+    c = Ctx(1)
+    z = D['zap']
+    body = f'''<section class="page-head">
+  <div class="wrap">
+    {crumbs(c, 'Contato')}
+    <span class="kicker">Contato</span>
+    <h1>Fale com o engenheiro</h1>
+    <p class="lead">Descreva o problema e, se puder, envie fotos pelo WhatsApp. O retorno vem do próprio engenheiro responsável.</p>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap contact">
+    <div>
+      <h2 style="margin-bottom:8px">Envie sua mensagem</h2>
+      <p class="note" style="margin-bottom:24px">Ao enviar, a mensagem abre no seu WhatsApp já preenchida. Nada fica guardado neste site.</p>
+      <form id="form-contato" data-df="{z['DF']['num']}" data-go="{z['GO']['num']}" data-email="{D['email']}" novalidate>
+        <div><label for="f-nome">Seu nome</label><input id="f-nome" name="nome" autocomplete="name" required></div>
+        <div class="row">
+          <div><label for="f-perfil">Você é</label><select id="f-perfil" name="perfil">
+            <option value="">Selecione</option><option>Síndico ou administradora</option><option>Proprietário</option><option>Advogado</option><option>Outro</option></select></div>
+          <div><label for="f-cidade">Local do imóvel</label><select id="f-cidade" name="cidade">
+            <option value="">Selecione</option><option>Brasília e entorno</option><option>Goiânia e região</option><option>Outra localidade</option></select></div>
+        </div>
+        <div><label for="f-assunto">Assunto</label><select id="f-assunto" name="assunto">
+          <option value="">Selecione</option><option>Perícia ou laudo</option><option>Consultoria para condomínio</option><option>Projeto estrutural ou de fundações</option><option>Fiscalização de obra</option><option>Outro assunto</option></select></div>
+        <div><label for="f-msg">O que está acontecendo?</label><textarea id="f-msg" name="mensagem" required></textarea></div>
+        <div class="btns" style="margin-top:4px">
+          <button class="btn btn-red" type="submit">Enviar pelo WhatsApp</button>
+          <button class="btn btn-line" type="button" id="form-email">Enviar por e-mail</button>
+        </div>
+        <p class="sent" id="form-ok" role="status">Mensagem pronta. Se nada abriu, <a id="form-link" href="#">abra por aqui</a>.</p>
+      </form>
+    </div>
+    <div>
+      <ul class="chan">
+        <li><small>WhatsApp Brasília (DF)</small><a href="{zap('DF')}" rel="noopener">{z['DF']['texto']}</a></li>
+        <li><small>WhatsApp Goiânia (GO)</small><a href="{zap('GO')}" rel="noopener">{z['GO']['texto']}</a></li>
+        <li><small>E-mail</small><a href="mailto:{D['email']}">{D['email']}</a></li>
+        <li><small>Instagram</small><a href="https://www.instagram.com/{D['instagram']}/" rel="noopener">@{D['instagram']}</a></li>
+      </ul>
+      <div class="box">
+        <strong>{e(D['razao'])}</strong><br>CNPJ {D['cnpj']}<br>
+        Responsável técnico: Eng. Civil {e(D['resp'])}<br>{nb(D['crea'])}<br>{e(D['local'])}
+      </div>
+    </div>
+  </div>
+</section>'''
+    ld = [breadcrumb_ld('contato', 'Contato')]
+    return page(c, 'contato', 'Contato: WhatsApp e e-mail da WCT Engenharia',
+                'Fale com a WCT Engenharia pelo WhatsApp em Brasília (61) 98177-8172 ou em Goiânia (62) 99342-3774, ou por e-mail.',
+                body, 'contato', ld, show_cta=False)
+
+
+def nao_encontrada():
+    c = Ctx(0, absolute=not PREVIA)
+    body = f'''<section class="page-head" style="border:0">
+  <div class="wrap">
+    <span class="kicker">Erro 404</span>
+    <h1>Página não encontrada</h1>
+    <p class="lead">O endereço pode ter mudado. Comece pela página inicial ou fale com a WCT.</p>
+    <div class="btns"><a class="btn btn-red arrow" href="{c.url()}">Página inicial</a><a class="btn btn-line" href="{c.url('contato')}">Contato</a></div>
+  </div>
+</section>'''
+    return page(c, '404', 'Página não encontrada', 'Página não encontrada.', body, robots='noindex', show_cta=False)
+
+
+# ---------- saída ----------
+def write(rel, content):
+    p = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(content)
+
+
+def main():
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    shutil.copytree(os.path.join(HERE, 'static'), os.path.join(OUT, 'assets'))
+    write('index.html', home())
+    for s in SERVICOS:
+        write(f'{s["slug"]}/index.html', servico(s))
+    write('sobre/index.html', sobre())
+    write('contato/index.html', contato())
+    write('404.html', nao_encontrada())
+    if not PREVIA:
+        hoje = datetime.date.today().isoformat()
+        urls = [''] + [s['slug'] for s in SERVICOS] + ['sobre', 'contato']
+        sm = ''.join(f'<url><loc>{SITE}/{u + "/" if u else ""}</loc><lastmod>{hoje}</lastmod></url>' for u in urls)
+        write('sitemap.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>\n')
+        write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+        write('CNAME', 'www.wct.eng.br\n')
+        write('.nojekyll', '')
+    print('ok ->', os.path.abspath(OUT))
+
+
+if __name__ == '__main__':
+    main()

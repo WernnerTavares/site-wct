@@ -1,0 +1,33 @@
+# Site WCT Engenharia (www.wct.eng.br)
+
+Situação (18/12/2026): PROPOSTA v1 em análise pelo Eng. Wernner. Não publicada.
+Prévia (privada): https://claude.ai/artifact/Pq4azbRxms4863GCMQqunS
+
+## Estrutura
+- `fonte/`: gerador do site. Textos e dados em `conteudo.py`; páginas em `build.py`; estilo em `static/css/site.css`; script em `static/js/site.js`.
+- `docs/`: site pronto (o que vai para a hospedagem). Não editar à mão: rode o gerador.
+
+Páginas: início, /pericias-e-laudos/, /consultoria-condominial/, /projetos-estruturais/, /fiscalizacao-de-obras/, /sobre/, /contato/ e 404.
+Inclui sitemap.xml, robots.txt, CNAME (www.wct.eng.br), dados estruturados (schema.org), imagem de compartilhamento (assets/img/og-wct.png),
+ícones e o logo da assinatura de e-mail em assets/email/ (endereço final: https://www.wct.eng.br/assets/email/wct_assinatura_logo@2x.png).
+
+## Como atualizar
+1. Edite `fonte/conteudo.py` (telefones, e-mail, textos).
+2. `cd fonte && python3 build.py` (gera ../docs). Prévia sem servidor: `python3 build.py --previa <pasta>`.
+3. Publique a pasta `docs/` (GitHub Pages: branch main, pasta /docs).
+
+## Padrões
+- Marca oficial 2026 (marca/logo-oficial-2026), cores #BC1924, #414142, #939598 (não usar em texto), #3D1217; fonte Ubuntu (woff2 recortada para português).
+- Silhueta de edifícios oficial da papelaria (skyline.py, semente 42), usada como transição entre seções; sobe ao rolar a página (desligada para quem pede menos movimento).
+- Formulário de contato sem servidor: monta a mensagem e abre o WhatsApp (Goiânia -> 62; Brasília/outras -> 61) ou o e-mail. Nada é armazenado; o site não usa cookies.
+- IBAPE fora de todos os materiais: os cursos feitos no IBAPE aparecem sem o nome do instituto.
+
+## Verificação (18/12/2026)
+Lighthouse (celular, servidor local): desempenho 98, acessibilidade 100, boas práticas 100, SEO 100. Sem rolagem lateral em 390 px.
+
+## Hospedagem (proposta)
+GitHub Pages: grátis, HTTPS automático, domínio próprio. Exige repositório público na conta gratuita.
+DNS no Registro.br (após aprovação): A de wct.eng.br para 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153;
+CNAME de www para <usuario>.github.io; TXT de verificação do domínio no GitHub.
+Alternativa: Cloudflare Pages (grátis, repositório pode ser privado; exige conta Cloudflare e troca dos servidores DNS).
+Descartadas: Wix grátis (não aceita domínio próprio); Vercel Hobby (uso pessoal e não comercial).
