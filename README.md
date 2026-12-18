@@ -1,6 +1,6 @@
 # Site WCT Engenharia (www.wct.eng.br)
 
-Situação (18/12/2026): PROPOSTA v1 em análise pelo Eng. Wernner. Não publicada.
+Situação (18/12/2026): v1 APROVADA pelo Eng. Wernner para publicação no GitHub Pages (repositório WernnerTavares/site-wct). Aguardando criação do repositório e DNS.
 Prévia (privada): https://claude.ai/artifact/Pq4azbRxms4863GCMQqunS
 
 ## Estrutura
