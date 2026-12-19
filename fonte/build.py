@@ -556,6 +556,235 @@ def nao_encontrada():
     return page(c, '404', 'Página não encontrada', 'Página não encontrada.', body, robots='noindex', show_cta=False)
 
 
+# ---------- cartão digital (www.wct.eng.br/cartao/) ----------
+# Página leve, só para celular, para enviar pelo WhatsApp: salvar na agenda (vCard), WhatsApp,
+# e-mail, site, Instagram, serviços, enviar o cartão e QR code. Imagens fixas: cartao_extras.py.
+VCF = 'wernner-castro-tavares.vcf'
+CARTAO_URL = SITE + '/cartao/'
+# Pedido do Eng. Wernner (19/12/2026): mostrar que também há equipe multidisciplinar para obras e reformas.
+EQUIPE = D.get('equipe', 'Equipe multidisciplinar para obras e reformas')
+CARTAO_MSG = 'Olá, Eng. Wernner! Recebi seu cartão digital da WCT Engenharia.'
+
+
+def vcard():
+    """Contato no formato vCard 3.0 (iPhone e Android), com foto embutida."""
+    import base64
+    esc = lambda s: s.replace('\\', '\\\\').replace(',', '\\,').replace(';', '\\;').replace('\n', '\\n')
+    nome = D['resp'].split()
+    z = D['zap']
+    tel = lambda t: '+55 ' + t.replace('(', '').replace(')', '')  # (61) 98177-8172 -> +55 61 98177-8172
+    with open(os.path.join(HERE, 'static', 'img', 'wernner-vcard.jpg'), 'rb') as f:
+        foto64 = base64.b64encode(f.read()).decode()
+    linhas = [
+        'BEGIN:VCARD', 'VERSION:3.0',
+        f'N:{esc(nome[-1])};{esc(nome[0])};{esc(" ".join(nome[1:-1]))};Eng.;',
+        f'FN:{esc(D["resp"])}',
+        f'ORG:{esc(D["empresa"])}',
+        f'TITLE:{esc("Engenheiro Civil | Perito")}',
+        f'item1.TEL;TYPE=CELL,VOICE,pref:{tel(z["DF"]["texto"])}',
+        f'item1.X-ABLabel:WhatsApp {esc(z["DF"]["rotulo"])}',
+        f'item2.TEL;TYPE=CELL,VOICE:{tel(z["GO"]["texto"])}',
+        f'item2.X-ABLabel:WhatsApp {esc(z["GO"]["rotulo"])}',
+        f'EMAIL;TYPE=INTERNET,WORK,pref:{D["email"]}',
+        f'item3.URL:{SITE}/',
+        'item3.X-ABLabel:Site',
+        f'item4.URL:https://www.instagram.com/{D["instagram"]}/',
+        'item4.X-ABLabel:Instagram',
+        f'X-SOCIALPROFILE;TYPE=instagram:https://www.instagram.com/{D["instagram"]}/',
+        f'NOTE:{esc(D["descritor"] + chr(10) + EQUIPE + chr(10) + D["crea"] + chr(10) + D["local"] + chr(10) + "Cartão digital: " + CARTAO_URL)}',
+        f'PHOTO;ENCODING=b;TYPE=JPEG:{foto64}',
+        'END:VCARD',
+    ]
+
+    def dobra(l):  # linhas de até 75 bytes, sem partir caracteres UTF-8
+        out, cur, lim = [], '', 75
+        for ch in l:
+            if len((cur + ch).encode()) > lim:
+                out.append(cur); cur = ' '; lim = 75
+            cur += ch
+        return '\r\n'.join(out + [cur])
+    return '\r\n'.join(dobra(l) for l in linhas) + '\r\n'
+
+
+IC = {  # ícones de traço (24 x 24)
+    'add': '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11.5-5.4M19 14v7M15.5 17.5h7"/>',
+    'zap': '<path d="M3.5 20.5l1.3-4.2A8.6 8.6 0 1 1 8 19.4z"/><path d="M9 8.6c0 3.2 3.1 6.4 6.4 6.4l1.1-1.6-2.2-1.1-1 .9c-1.2-.5-2.3-1.6-2.8-2.8l.9-1-1.1-2.2z" stroke-width="1.4"/>',
+    'mail': '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6l8.5 7 8.5-7"/>',
+    'web': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9z"/>',
+    'insta': '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
+    'share': '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7.5h14V12"/>',
+    'qr': '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z"/>',
+}
+ico = lambda k: (f'<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" '
+                 f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{IC[k]}</svg>')
+
+
+def cartao():
+    c = Ctx(1)
+    z = D['zap']
+    a = lambda p: c.asset(p)
+    zp = lambda uf: zap(uf, CARTAO_MSG)
+    nome_svc = {'Projetos': 'Projetos estruturais e de fundações', 'Fiscalização': 'Fiscalização de obras'}
+    svcs = ''.join(f'<li><a href="{c.url(s["slug"])}">{e(nome_svc.get(s["nav"], s["nav"]))}</a></li>' for s in SERVICOS)
+    if not any('reforma' in s['slug'] for s in SERVICOS):  # enquanto o site não tiver página própria de obras e reformas
+        svcs += f'<li><a href="{zap("DF", CARTAO_MSG + " Quero falar sobre obras e reformas.")}" rel="noopener">Obras e reformas</a></li>'
+    titulo = f'{D["resp"]} | WCT Engenharia'
+    desc = ('Engenheiro civil e perito. Perícias, laudos, consultoria condominial e equipe multidisciplinar para obras e reformas, '
+            'em Goiânia e Brasília. '
+            'Toque para salvar o contato e falar pelo WhatsApp.')
+    with open(os.path.join(HERE, 'static', 'img', 'qr-cartao.svg'), encoding='utf-8') as f:
+        qr = f.read().replace('<svg ', '<svg role="img" aria-label="QR code que abre este cartão" ', 1)
+    return f'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titulo)}</title>
+{'<meta name="claude:search" content="Prévia do cartão de visita digital da WCT Engenharia para enviar pelo WhatsApp: retrato, nome, cargo e registro, botões para salvar o contato na agenda e chamar no WhatsApp, links para e-mail, site e Instagram, serviços, botão de enviar o cartão e QR code. Visual branco com acentos vermelhos e silhueta de edifícios em grafite no rodapé.">' + chr(10) if PREVIA else ''}<meta name="description" content="{e(desc)}">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="{CARTAO_URL}">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="profile">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="WCT Engenharia">
+<meta property="og:title" content="{e(titulo)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{CARTAO_URL}">
+<meta property="og:image" content="{SITE}/assets/img/og-cartao.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cartão digital de {e(D['resp'])}, engenheiro civil e perito da WCT Engenharia">
+<meta property="profile:first_name" content="Wernner">
+<meta property="profile:last_name" content="Castro Tavares">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{a('img/favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="{a('img/favicon-32.png')}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{a('img/apple-touch-icon.png')}">
+<link rel="preload" href="{a('fonts/ubuntu-regular.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{a('fonts/ubuntu-medium.woff2')}" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{{font-family:Ubuntu;font-weight:400;font-display:swap;src:url({a('fonts/ubuntu-regular.woff2')}) format("woff2")}}
+@font-face{{font-family:Ubuntu;font-weight:500;font-display:swap;src:url({a('fonts/ubuntu-medium.woff2')}) format("woff2")}}
+:root{{--red:#BC1924;--red-d:#9E141E;--graf:#414142;--ink2:#5B5B5E;--line:#DCDCDE;--soft:#F4F4F5;--sky:#E7E7E8;color-scheme:light}}
+*{{box-sizing:border-box;min-width:0}}
+html{{background:var(--soft);-webkit-text-size-adjust:100%}}
+body{{margin:0;color:var(--graf);font:400 16px/1.5 Ubuntu,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}}
+img,svg{{display:block;max-width:100%}}
+a{{color:inherit}}
+:focus-visible{{outline:3px solid var(--red);outline-offset:3px}}
+.card{{max-width:460px;margin:0 auto;background:#fff;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}}
+@media (min-width:520px){{body{{padding:40px 16px}}.card{{min-height:0;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px rgba(65,65,66,.12)}}}}
+.id{{text-align:center;padding:30px 24px 0}}
+.logo{{width:150px;height:auto;margin:0 auto}}
+.foto{{display:block;width:112px;height:112px;border-radius:50%;margin:26px auto 0;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}}
+.foto img{{width:100%;height:100%;border-radius:50%;object-fit:cover}}
+h1{{font-size:1.65rem;font-weight:500;line-height:1.15;margin:18px 0 0;letter-spacing:-.005em}}
+.role{{color:var(--red);font-weight:500;font-size:1.08rem;margin:6px 0 0}}
+.reg{{color:var(--ink2);font-size:.92rem;margin:4px 0 0}}
+.desc{{font-size:.95rem;margin:16px 0 0;padding-top:16px;position:relative}}
+.team{{font-size:.95rem;color:var(--ink2);margin:2px 0 0}}
+.desc::before{{content:"";position:absolute;left:50%;top:0;width:40px;height:3px;margin-left:-20px;background:var(--red)}}
+.nw{{white-space:nowrap}}
+.acts{{display:grid;gap:10px;padding:24px 20px 0}}
+.btn{{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 18px;border:1.5px solid transparent;border-radius:2px;font:inherit;font-weight:500;line-height:1.2;text-decoration:none;cursor:pointer;width:100%;text-align:left;transition:background .15s,color .15s}}
+.btn .i{{width:24px;height:24px;flex:none}}
+.btn span{{display:flex;flex-direction:column;gap:2px}}
+.btn small{{font-size:.8rem;font-weight:400;opacity:.85}}
+.save{{background:var(--graf);color:#fff}}
+.save:hover{{background:#2E2E2F}}
+.zap{{background:var(--red);color:#fff}}
+.zap:hover{{background:var(--red-d)}}
+.zap b{{font-weight:500;font-size:1.08rem;letter-spacing:.01em}}
+.links,.svc ul{{list-style:none;margin:0;padding:0}}
+.links{{margin:22px 20px 0;border-top:1px solid var(--line)}}
+.links a{{display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 2px;border-bottom:1px solid var(--line);text-decoration:none}}
+.links .i{{width:22px;height:22px;color:var(--red);flex:none}}
+.links span{{display:flex;flex-direction:column;line-height:1.3;overflow-wrap:anywhere}}
+.links small{{font-size:.78rem;color:var(--ink2)}}
+.links a:hover span{{color:var(--red)}}
+.svc{{margin:28px 20px 0}}
+.svc h2{{font-size:.75rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin:0 0 6px}}
+.svc a{{display:flex;align-items:center;min-height:46px;font-size:.95rem;text-decoration:none;border-bottom:1px solid var(--line)}}
+.svc a::after{{content:"→";margin-left:auto;padding-left:8px;color:var(--red)}}
+.svc a:hover{{color:var(--red)}}
+.share{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:28px 20px 0}}
+.line{{border-color:var(--graf);color:var(--graf);background:#fff;justify-content:center;gap:8px;padding:8px 10px;white-space:nowrap}}
+.line:hover,.line[aria-expanded=true]{{background:var(--graf);color:#fff}}
+.qr{{margin:12px 20px 0;padding:20px;border:1px solid var(--line);text-align:center}}
+.qr svg{{width:min(240px,100%);height:auto;margin:0 auto}}
+.qr p{{font-size:.9rem;color:var(--ink2);margin:12px 0 0}}
+.url{{text-align:center;font-size:.85rem;color:var(--ink2);margin:14px 20px 0}}
+.sky{{margin-top:auto;padding-top:32px;line-height:0}}
+.sky svg{{width:100%;height:96px}}
+.sky .b{{fill:var(--sky)}}.sky .f{{fill:var(--graf)}}
+.foot{{background:var(--graf);color:#D2D2D4;font-size:.8rem;text-align:center;padding:14px 20px 18px;margin-top:-1px}}
+.foot a{{color:#fff;text-decoration:none}}
+@media (max-width:339px){{.share{{grid-template-columns:minmax(0,1fr)}}}}
+@media (prefers-reduced-motion:reduce){{.btn{{transition:none}}}}
+</style>
+</head>
+<body>
+{'<div style="background:#3D1217;color:#fff;font-size:13px;text-align:center;padding:7px 12px">Prévia para aprovação: ainda não publicada. Salvar na agenda e enviar o cartão funcionam depois da publicação.</div>' if PREVIA else ''}
+<main class="card">
+  <header class="id">
+    <a href="{c.url()}" aria-label="WCT Engenharia, página inicial do site"><img class="logo" src="{a('img/wct-logo-horizontal.svg')}" alt="WCT Engenharia" width="184" height="51"></a>
+    <picture class="foto"><source type="image/webp" srcset="{a('img/wernner-cartao-320.webp')}"><img src="{a('img/wernner-cartao-320.jpg')}" width="320" height="320" alt="Retrato do engenheiro civil {e(D['resp'])}"></picture>
+    <h1>{e(D['resp'])}</h1>
+    <p class="role">Engenheiro Civil | Perito</p>
+    <p class="reg">{nb(D['crea'])}</p>
+    <p class="desc">{nb(D['descritor'])}</p>
+    <p class="team">{e(EQUIPE)}</p>
+  </header>
+  <div class="acts">
+    <a class="btn save" href="{VCF}" type="text/vcard">{ico('add')}<span>Salvar na agenda<small>Nome, telefones, e-mail e site de uma vez</small></span></a>
+    <a class="btn zap" href="{zp('DF')}" rel="noopener">{ico('zap')}<span><small>WhatsApp {e(z['DF']['rotulo'])}</small><b>{z['DF']['texto']}</b></span></a>
+    <a class="btn zap" href="{zp('GO')}" rel="noopener">{ico('zap')}<span><small>WhatsApp {e(z['GO']['rotulo'])}</small><b>{z['GO']['texto']}</b></span></a>
+  </div>
+  <ul class="links">
+    <li><a href="mailto:{D['email']}">{ico('mail')}<span><small>E-mail</small>{D['email']}</span></a></li>
+    <li><a href="{c.url()}">{ico('web')}<span><small>Site</small>www.wct.eng.br</span></a></li>
+    <li><a href="https://www.instagram.com/{D['instagram']}/" rel="noopener">{ico('insta')}<span><small>Instagram</small>@{D['instagram']}</span></a></li>
+  </ul>
+  <section class="svc" aria-labelledby="svc-t">
+    <h2 id="svc-t">Serviços</h2>
+    <ul>{svcs}</ul>
+  </section>
+  <div class="share">
+    <button class="btn line" type="button" id="enviar">{ico('share')}<span id="enviar-t">Enviar cartão</span></button>
+    <button class="btn line" type="button" id="qr-b" aria-expanded="false" aria-controls="qr">{ico('qr')}<span>QR code</span></button>
+  </div>
+  <div class="qr" id="qr" hidden>{qr}<p>Mostre esta tela: quem apontar a câmera do celular abre este cartão.</p></div>
+  <p class="url" id="url">www.wct.eng.br/cartao</p>
+  <div class="sky" aria-hidden="true"><svg viewBox="0 0 1600 270" preserveAspectRatio="xMaxYMax slice" focusable="false"><path class="b" d="{SKY_B}"/><path class="f" d="{SKY_F}"/></svg></div>
+  <footer class="foot">{e(D['razao'])} · CNPJ {D['cnpj']}<br>{e(D['local'])}</footer>
+</main>
+<script>
+{{
+  const url = '{CARTAO_URL}';
+  const b = document.getElementById('enviar'), t = document.getElementById('enviar-t');
+  b.addEventListener('click', async () => {{
+    const d = {{title: {json.dumps(titulo, ensure_ascii=False)}, text: 'Cartão digital do Eng. Wernner Castro Tavares, WCT Engenharia:', url}};
+    if (navigator.share) {{
+      try {{ await navigator.share(d); return; }} catch (err) {{ if (err.name === 'AbortError') return; }}
+    }}
+    try {{ await navigator.clipboard.writeText(url); t.textContent = 'Link copiado'; }}
+    catch (err) {{ t.textContent = 'Copie o link abaixo'; }}
+    setTimeout(() => {{ t.textContent = 'Enviar cartão'; }}, 3000);
+  }});
+  const q = document.getElementById('qr-b'), p = document.getElementById('qr');
+  q.addEventListener('click', () => {{
+    const abrir = p.hidden;
+    p.hidden = !abrir;
+    q.setAttribute('aria-expanded', String(abrir));
+    if (abrir) p.scrollIntoView({{block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}});
+  }});
+}}
+</script>
+</body>
+</html>
+'''
+
+
 # ---------- saída ----------
 def write(rel, content):
     p = os.path.join(OUT, rel)
@@ -574,6 +803,9 @@ def main():
     write('sobre/index.html', sobre())
     write('contato/index.html', contato())
     write('404.html', nao_encontrada())
+    write('cartao/index.html', cartao())
+    with open(os.path.join(OUT, 'cartao', VCF), 'w', encoding='utf-8', newline='') as f:
+        f.write(vcard())
     if not PREVIA:
         hoje = datetime.date.today().isoformat()
         urls = [''] + [s['slug'] for s in SERVICOS] + ['sobre', 'contato']
