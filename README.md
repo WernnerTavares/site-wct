@@ -7,7 +7,7 @@ Prévia (privada): https://claude.ai/artifact/Pq4azbRxms4863GCMQqunS
 - `fonte/`: gerador do site. Textos e dados em `conteudo.py`; páginas em `build.py`; estilo em `static/css/site.css`; script em `static/js/site.js`.
 - `docs/`: site pronto (o que vai para a hospedagem). Não editar à mão: rode o gerador.
 
-Páginas: início, /pericias-e-laudos/, /consultoria-condominial/, /projetos-estruturais/, /fiscalizacao-de-obras/, /sobre/, /contato/ e 404.
+Páginas: início, /pericias-e-laudos/, /consultoria-condominial/, /projetos-estruturais/, /fiscalizacao-de-obras/, /sobre/, /contato/, 404 e o cartão digital /cartao/.
 Inclui sitemap.xml, robots.txt, CNAME (www.wct.eng.br), dados estruturados (schema.org), imagem de compartilhamento (assets/img/og-wct.png),
 ícones e o logo da assinatura de e-mail em assets/email/ (endereço final: https://www.wct.eng.br/assets/email/wct_assinatura_logo@2x.png).
 
@@ -15,6 +15,15 @@ Inclui sitemap.xml, robots.txt, CNAME (www.wct.eng.br), dados estruturados (sche
 1. Edite `fonte/conteudo.py` (telefones, e-mail, textos).
 2. `cd fonte && python3 build.py` (gera ../docs). Prévia sem servidor: `python3 build.py --previa <pasta>`.
 3. Publique a pasta `docs/` (GitHub Pages: branch main, pasta /docs).
+
+## Cartão digital (/cartao/)
+Página leve para enviar pelo WhatsApp (www.wct.eng.br/cartao): retrato, nome, cargo e CREA; botão **Salvar na agenda**
+(`cartao/wernner-castro-tavares.vcf`, vCard 3.0 com foto, gerado pelo build.py a partir de conteudo.py); WhatsApp DF e GO
+com mensagem pronta; e-mail, site, Instagram, serviços; **Enviar cartão** (compartilhar do celular) e **QR code** para mostrar na tela.
+Fica fora do sitemap e com `noindex` (é um cartão, não uma página de conteúdo). Ao colar o link no WhatsApp aparece a arte `assets/img/og-cartao.png`.
+- Mudou telefone ou e-mail: edite conteudo.py e rode build.py (página e .vcf se atualizam juntos).
+- Mudou o retrato, o endereço do cartão ou a arte do link: `python3 fonte/cartao_extras.py` (requer Pillow, segno e Playwright) e depois build.py.
+- Imagem vertical do cartão (1080 x 1350) para enviar como foto: `python3 fonte/cartao_extras.py --imagem <arquivo.png>`.
 
 ## Padrões
 - Marca oficial 2026 (marca/logo-oficial-2026), cores #BC1924, #414142, #939598 (não usar em texto), #3D1217; fonte Ubuntu (woff2 recortada para português).
