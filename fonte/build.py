@@ -21,7 +21,7 @@ e = html.escape
 SEARCH = ('<meta name="claude:search" content="Prévia do site institucional da WCT Engenharia, empresa de perícias, laudos e consultoria condominial. '
           'Páginas de serviços, sobre e contato com formulário que abre o WhatsApp. Visual branco e grafite com acentos vermelhos e silhueta de edifícios.">\n')
 BANNER = ('<div style="background:#3D1217;color:#fff;font-size:13px;text-align:center;padding:7px 12px">'
-          'Prévia para aprovação: ainda não publicada em www.wct.eng.br</div>\n')
+          'Prévia para aprovação: estas mudanças ainda não estão no ar em www.wct.eng.br</div>\n')
 nb = lambda t: ' · '.join(f'<span class="nw">{html.escape(p)}</span>' for p in t.split(' · '))
 
 
