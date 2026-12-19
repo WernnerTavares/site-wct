@@ -77,15 +77,16 @@ def imagem(out):
 @font-face{{font-family:U;font-weight:400;src:url(static/fonts/ubuntu-regular.woff2)}}
 @font-face{{font-family:U;font-weight:500;src:url(static/fonts/ubuntu-medium.woff2)}}
 body{{margin:0;width:1080px;height:1350px;position:relative;overflow:hidden;background:#fff;font-family:U;color:#414142}}
-.top{{text-align:center;padding-top:78px}}
+.top{{text-align:center;padding-top:66px}}
 .l{{width:330px;margin:0 auto;display:block}}
-.f{{width:236px;height:236px;border-radius:50%;margin:52px auto 0;display:block;object-fit:cover;box-shadow:0 0 0 2px #DCDCDE}}
+.f{{width:228px;height:228px;border-radius:50%;margin:46px auto 0;display:block;object-fit:cover;box-shadow:0 0 0 2px #DCDCDE}}
 h1{{font-weight:500;font-size:66px;line-height:1.1;margin:34px 0 0}}
 .r{{font-weight:500;font-size:40px;color:#BC1924;margin-top:10px}}
 .g{{font-size:30px;color:#5B5B5E;margin-top:8px}}
 .bar{{width:64px;height:5px;background:#BC1924;margin:34px auto 0}}
 .d{{font-size:30px;margin-top:22px}}
-.c{{position:absolute;left:96px;right:96px;top:838px;display:flex;justify-content:space-between;align-items:flex-start}}
+.t{{font-size:27px;color:#5B5B5E;margin-top:8px}}
+.c{{position:absolute;left:96px;right:96px;top:856px;display:flex;justify-content:space-between;align-items:flex-start}}
 .row{{display:flex;align-items:baseline;gap:22px;height:50px}}
 .row small{{width:196px;flex:none;font-size:20px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#BC1924}}
 .row b{{font-weight:400;font-size:31px}}
@@ -100,7 +101,7 @@ h1{{font-weight:500;font-size:66px;line-height:1.1;margin:34px 0 0}}
 <div class=top><img class=l src=static/img/wct-logo-horizontal.svg>
 <img class=f src=static/img/wernner-cartao-320.jpg>
 <h1>{esc(D['resp'])}</h1><div class=r>Engenheiro Civil | Perito</div><div class=g>{esc(D['crea'])}</div>
-<div class=bar></div><div class=d>{esc(D['descritor'])}</div></div>
+<div class=bar></div><div class=d>{esc(D['descritor'])}</div><div class=t>{esc(B.EQUIPE)}</div></div>
 <div class=c><div>{rows}</div><div class=q>{qr_svg}<p>Cartão digital:<br>salve o contato</p></div></div>
 <div class=s><svg viewBox="0 0 1600 270" preserveAspectRatio="xMaxYMax slice"><path class=b d="{B.SKY_B}"/><path class=k d="{B.SKY_F}"/></svg></div>
 <div class=band>{esc(D['local'])} &nbsp;·&nbsp; www.wct.eng.br</div>

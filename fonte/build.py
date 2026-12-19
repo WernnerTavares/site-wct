@@ -558,6 +558,8 @@ def nao_encontrada():
 # e-mail, site, Instagram, serviços, enviar o cartão e QR code. Imagens fixas: cartao_extras.py.
 VCF = 'wernner-castro-tavares.vcf'
 CARTAO_URL = SITE + '/cartao/'
+# Pedido do Eng. Wernner (19/12/2026): mostrar que também há equipe multidisciplinar para obras e reformas.
+EQUIPE = D.get('equipe', 'Equipe multidisciplinar para obras e reformas')
 CARTAO_MSG = 'Olá, Eng. Wernner! Recebi seu cartão digital da WCT Engenharia.'
 
 
@@ -586,7 +588,7 @@ def vcard():
         f'item4.URL:https://www.instagram.com/{D["instagram"]}/',
         'item4.X-ABLabel:Instagram',
         f'X-SOCIALPROFILE;TYPE=instagram:https://www.instagram.com/{D["instagram"]}/',
-        f'NOTE:{esc(D["descritor"] + chr(10) + D["crea"] + chr(10) + D["local"] + chr(10) + "Cartão digital: " + CARTAO_URL)}',
+        f'NOTE:{esc(D["descritor"] + chr(10) + EQUIPE + chr(10) + D["crea"] + chr(10) + D["local"] + chr(10) + "Cartão digital: " + CARTAO_URL)}',
         f'PHOTO;ENCODING=b;TYPE=JPEG:{foto64}',
         'END:VCARD',
     ]
@@ -621,8 +623,11 @@ def cartao():
     zp = lambda uf: zap(uf, CARTAO_MSG)
     nome_svc = {'Projetos': 'Projetos estruturais e de fundações', 'Fiscalização': 'Fiscalização de obras'}
     svcs = ''.join(f'<li><a href="{c.url(s["slug"])}">{e(nome_svc.get(s["nav"], s["nav"]))}</a></li>' for s in SERVICOS)
+    if not any('reforma' in s['slug'] for s in SERVICOS):  # enquanto o site não tiver página própria de obras e reformas
+        svcs += f'<li><a href="{zap("DF", CARTAO_MSG + " Quero falar sobre obras e reformas.")}" rel="noopener">Obras e reformas</a></li>'
     titulo = f'{D["resp"]} | WCT Engenharia'
-    desc = ('Engenheiro civil e perito. Perícias, laudos e consultoria condominial em Goiânia e Brasília. '
+    desc = ('Engenheiro civil e perito. Perícias, laudos, consultoria condominial e equipe multidisciplinar para obras e reformas, '
+            'em Goiânia e Brasília. '
             'Toque para salvar o contato e falar pelo WhatsApp.')
     with open(os.path.join(HERE, 'static', 'img', 'qr-cartao.svg'), encoding='utf-8') as f:
         qr = f.read().replace('<svg ', '<svg role="img" aria-label="QR code que abre este cartão" ', 1)
@@ -674,6 +679,7 @@ h1{{font-size:1.65rem;font-weight:500;line-height:1.15;margin:18px 0 0;letter-sp
 .role{{color:var(--red);font-weight:500;font-size:1.08rem;margin:6px 0 0}}
 .reg{{color:var(--ink2);font-size:.92rem;margin:4px 0 0}}
 .desc{{font-size:.95rem;margin:16px 0 0;padding-top:16px;position:relative}}
+.team{{font-size:.95rem;color:var(--ink2);margin:2px 0 0}}
 .desc::before{{content:"";position:absolute;left:50%;top:0;width:40px;height:3px;margin-left:-20px;background:var(--red)}}
 .nw{{white-space:nowrap}}
 .acts{{display:grid;gap:10px;padding:24px 20px 0}}
@@ -724,6 +730,7 @@ h1{{font-size:1.65rem;font-weight:500;line-height:1.15;margin:18px 0 0;letter-sp
     <p class="role">Engenheiro Civil | Perito</p>
     <p class="reg">{nb(D['crea'])}</p>
     <p class="desc">{nb(D['descritor'])}</p>
+    <p class="team">{e(EQUIPE)}</p>
   </header>
   <div class="acts">
     <a class="btn save" href="{VCF}" type="text/vcard">{ico('add')}<span>Salvar na agenda<small>Nome, telefones, e-mail e site de uma vez</small></span></a>
