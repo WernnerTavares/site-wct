@@ -134,6 +134,7 @@ def footer(c):
     <div class="brand">
       <img src="{c.asset('img/wct-logo-horizontal-negativo.svg')}" alt="WCT Engenharia" width="184" height="51">
       <p>{e(D['descritor'])}</p>
+      <p>{e(D['equipe'])}</p>
       <p>{e(D['local'])}</p>
     </div>
     <nav aria-label="Serviços"><h2>Serviços</h2><ul>{svcs}</ul></nav>
@@ -166,7 +167,7 @@ def jsonld_org():
         'url': SITE + '/',
         'logo': SITE + '/assets/img/wct-logo-vertical.png',
         'image': SITE + '/assets/img/og-wct.png',
-        'description': 'Perícias, laudos técnicos e consultoria de engenharia para condomínios em Goiânia e Brasília.',
+        'description': 'Perícias, laudos técnicos e consultoria de engenharia para condomínios em Goiânia e Brasília, com equipe multidisciplinar para obras e reformas.',
         'email': D['email'],
         'telephone': '+55-61-98177-8172',
         'contactPoint': [
@@ -180,12 +181,13 @@ def jsonld_org():
         'founder': {'@type': 'Person', 'name': D['resp'], 'jobTitle': 'Engenheiro civil e perito',
                     'alumniOf': {'@type': 'CollegeOrUniversity', 'name': 'Universidade de Brasília'}},
         'knowsAbout': ['Perícia de engenharia', 'Laudo técnico', 'Inspeção predial', 'Patologia das construções',
-                       'Consultoria condominial', 'Avaliação de imóveis', 'Projeto estrutural', 'Projeto de fundações'],
+                       'Consultoria condominial', 'Avaliação de imóveis', 'Reformas', 'Manutenção predial',
+                       'Projeto estrutural', 'Projeto de fundações'],
         'sameAs': [f'https://www.instagram.com/{D["instagram"]}/'],
     }
 
 
-def page(c, path, title, desc, body, current='', ld=None, robots='index,follow', show_cta=True):
+def page(c, path, title, desc, body, current='', ld=None, robots='index,follow', show_cta=True, cta_txt=None):
     canon = SITE + '/' + (path + '/' if path else '')
     lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
     full_title = title if 'WCT' in title else f'{title} | WCT Engenharia'
@@ -221,7 +223,7 @@ def page(c, path, title, desc, body, current='', ld=None, robots='index,follow',
 {BANNER if PREVIA else ''}{header(c, current)}
 <main id="conteudo">
 {body}
-{cta(c) if show_cta else sky()}
+{(cta(c, *cta_txt) if cta_txt else cta(c)) if show_cta else sky()}
 </main>
 {footer(c)}
 <script src="{c.asset("js/site.js")}{"" if PREVIA else "?v=" + VER}" defer></script>
@@ -289,8 +291,9 @@ def home():
 
 <section class="sec" id="servicos" aria-labelledby="svc-t">
   <div class="wrap">
-    <div class="head"><span class="kicker">Serviços</span><h2 id="svc-t">Serviços para edificações e condomínios</h2><p class="lead">Perícias, laudos e consultoria condominial são o centro do trabalho. Projetos e fiscalização de obras dão a base técnica.</p></div>
+    <div class="head"><span class="kicker">Serviços</span><h2 id="svc-t">Serviços para edificações e condomínios</h2><p class="lead">Perícias, laudos e consultoria condominial são o centro do trabalho. Para obras e reformas, a WCT conta com equipe multidisciplinar. Projetos e fiscalização completam a atuação.</p></div>
     <div class="svc">{cards}</div>
+    <p class="svc-mais">Precisa de outro serviço de engenharia civil? <a class="link arrow" href="{c.url('contato')}">Conte o seu caso</a></p>
   </div>
 </section>
 
@@ -311,7 +314,7 @@ def home():
       <p class="cargo">{e(D['cargo'])}</p>
       <p class="crea">{nb(D['crea'])}</p>
       <div style="margin-top:22px">
-        <p>Na WCT, você fala diretamente com o engenheiro que faz a vistoria e assina o laudo. Quando o trabalho exige outra especialidade, a WCT conta com parceiros.</p>
+        <p>Na WCT, você fala diretamente com o engenheiro que faz a vistoria e assina o laudo. Nas obras e reformas, ele coordena uma equipe multidisciplinar.</p>
         <p>A experiência em projeto de estruturas e fundações ajuda a ir além do sintoma: entender por que a trinca, o recalque ou a infiltração aconteceram.</p>
       </div>
       <ul class="checks" style="margin-top:26px">{creds}</ul>
@@ -407,7 +410,7 @@ def servico(s):
           {'@context': 'https://schema.org', '@type': 'Service', 'name': s['h1'], 'description': s['desc'],
            'provider': {'@id': SITE + '/#empresa'}, 'areaServed': ['Goiânia', 'Brasília'],
            'url': f'{SITE}/{s["slug"]}/'}]
-    return page(c, s['slug'], s['title'], s['desc'], body, s['slug'], ld)
+    return page(c, s['slug'], s['title'], s['desc'], body, s['slug'], ld, cta_txt=s.get('cta'))
 
 
 def sobre():
@@ -426,7 +429,7 @@ def sobre():
     {crumbs(c, 'Sobre')}
     <span class="kicker">Sobre a WCT</span>
     <h1>Engenharia diagnóstica com atendimento direto do engenheiro</h1>
-    <p class="lead">A WCT Engenharia atua desde 2020 com perícias, laudos, consultoria para condomínios, projetos e fiscalização de obras, com foco em Goiânia e Brasília.</p>
+    <p class="lead">A WCT Engenharia atua desde 2020 com perícias, laudos, consultoria para condomínios, obras e reformas, projetos e fiscalização de obras, com foco em Goiânia e Brasília.</p>
   </div>
 </section>
 <section class="sec" aria-labelledby="p-t">
@@ -443,7 +446,7 @@ def sobre():
       <h2 id="rt-t" class="nome">{e(D['resp'])}</h2>
       <p class="cargo">{e(D['cargo'])}</p>
       <p class="crea">{nb(D['crea'])}</p>
-      <p style="margin-top:22px">Atua como perito, consultor, projetista e construtor. Baseado em Goiânia e com atuação frequente em Brasília, acompanha pessoalmente os trabalhos nas duas cidades.</p>
+      <p style="margin-top:22px">Atua como perito, consultor, projetista e construtor. Baseado em Goiânia e com atuação frequente em Brasília, acompanha pessoalmente os trabalhos nas duas cidades. Nas obras e reformas, coordena uma equipe multidisciplinar.</p>
       <ul class="checks" style="margin-top:26px">{creds}</ul>
     </div>
   </div>
@@ -499,7 +502,7 @@ def contato():
             <option value="">Selecione</option><option>Brasília e entorno</option><option>Goiânia e região</option><option>Outra localidade</option></select></div>
         </div>
         <div><label for="f-assunto">Assunto</label><select id="f-assunto" name="assunto">
-          <option value="">Selecione</option><option>Perícia ou laudo</option><option>Consultoria para condomínio</option><option>Projeto estrutural ou de fundações</option><option>Fiscalização de obra</option><option>Outro assunto</option></select></div>
+          <option value="">Selecione</option><option>Perícia ou laudo</option><option>Consultoria para condomínio</option><option>Obra, reforma ou manutenção</option><option>Projeto estrutural ou de fundações</option><option>Fiscalização de obra</option><option>Outro assunto</option></select></div>
         <div><label for="f-msg">O que está acontecendo?</label><textarea id="f-msg" name="mensagem" required></textarea></div>
         <div id="f-anexos" hidden>
           <span class="lbl" id="f-arq-t">Fotos ou documentos <span class="opt">(opcional)</span></span>

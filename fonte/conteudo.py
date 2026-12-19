@@ -15,6 +15,8 @@ D = {
     'instagram': 'wct_engenharia',
     'local': 'Goiânia (GO) · Brasília (DF)',
     'descritor': 'Perícias · Laudos · Consultoria condominial',
+    # Frase da equipe (pedido do Eng. Wernner, 19/12/2026). Usada no site e no cartão digital.
+    'equipe': 'Equipe multidisciplinar para obras e reformas',
     # URL do app da Web do Google Apps Script que recebe o formulário com anexos
     # (ver ../formulario/LEIA-ME.md). Vazio = o formulário abre o WhatsApp, sem anexos.
     'form_url': 'https://script.google.com/macros/s/AKfycbz0Aarv4PZfgYdeKXV8-juSOKLZkaQTGgwdHCsjFSaCo1xtC1IQ3H3kyUalIKpJiT_U/exec',
@@ -28,6 +30,7 @@ D = {
 NAV = [
     ('Perícias e laudos', 'pericias-e-laudos'),
     ('Consultoria condominial', 'consultoria-condominial'),
+    ('Obras e reformas', 'obras-e-reformas'),
     ('Projetos', 'projetos-estruturais'),
     ('Fiscalização', 'fiscalizacao-de-obras'),
     ('Sobre', 'sobre'),
@@ -130,7 +133,7 @@ SERVICOS = [
             ('Reformas nas unidades e áreas comuns', 'Análise dos planos de reforma apresentados pelos condôminos e orientação ao síndico sobre o que pode ser executado com segurança.'),
             ('Assessoria técnica ao síndico', 'Pareceres sobre problemas construtivos e análise técnica de propostas de serviços e obras.'),
             ('Acompanhamento de obras', 'Verificação da execução conforme projeto e normas, com relatórios periódicos ao síndico.'),
-            ('Reformas e manutenções', 'Execução de reparos e reformas com responsabilidade técnica do engenheiro.'),
+            ('Reformas e manutenções', 'Execução de reparos e reformas com equipe multidisciplinar e responsabilidade técnica do engenheiro.'),
         ],
         'quando': [
             'O condomínio não sabe ao certo o estado da fachada, da cobertura ou da estrutura.',
@@ -151,6 +154,38 @@ SERVICOS = [
             ('Por que o síndico deve analisar as reformas das unidades?',
              'A NBR 16280 prevê que reformas em edificações sigam um plano com responsável técnico, avaliado antes do início da obra. A análise protege a estrutura, os sistemas comuns e o próprio síndico.'),
         ],
+    },
+    {
+        'slug': 'obras-e-reformas',
+        'nav': 'Obras e reformas',
+        'papel': 'Execução',
+        'kicker': 'Obras e reformas',
+        'h1': 'Obras, reformas e manutenção predial',
+        'title': 'Obras, reformas e manutenção predial em Goiânia e Brasília',
+        'desc': 'Execução de obras, reformas e manutenção predial em Goiânia e Brasília, com equipe multidisciplinar coordenada pelo engenheiro civil responsável.',
+        'lead': 'Execução de obras, reformas e manutenções com equipe multidisciplinar, coordenada e acompanhada pelo engenheiro responsável.',
+        'resumo': 'Execução de obras, reformas e manutenções com equipe multidisciplinar e responsabilidade técnica do engenheiro.',
+        'itens': [
+            ('Reformas', 'Reformas residenciais, comerciais e de áreas comuns de condomínios, do planejamento à entrega.'),
+            ('Manutenção predial', 'Manutenções corretivas e preventivas, inclusive as previstas no plano de manutenção do condomínio.'),
+            ('Correção de anomalias', 'Reparo de trincas, infiltrações e outras anomalias apontadas em inspeções e laudos, com o método indicado para cada causa.'),
+            ('Obras', 'Construções e ampliações executadas conforme o projeto, com acompanhamento técnico em todas as etapas.'),
+            ('Equipe multidisciplinar', 'Profissionais de diferentes áreas da construção, coordenados pelo engenheiro responsável.'),
+            ('Responsabilidade técnica', 'O engenheiro civil responde tecnicamente pelo serviço, do orçamento à entrega.'),
+        ],
+        'quando': [
+            'Uma inspeção ou um laudo apontou reparos e é preciso executá-los com segurança.',
+            'O imóvel precisa de reforma e você quer um engenheiro responsável pela obra.',
+            'O condomínio precisa executar as manutenções do seu plano.',
+            'Há uma construção ou ampliação a executar conforme o projeto.',
+        ],
+        'normas': [
+            ('ABNT NBR 16280', 'Reforma em edificações'),
+            ('ABNT NBR 5674', 'Manutenção de edificações'),
+        ],
+        'cta': ('Precisa de uma obra ou reforma?', 'Conte o que precisa ser feito. Quem responde é o próprio engenheiro responsável.'),
+        'destaque': ('Engenheiro à frente da obra',
+                     'A equipe trabalha sob a coordenação do engenheiro civil responsável, que acompanha a execução e responde tecnicamente pelo serviço.'),
     },
     {
         'slug': 'projetos-estruturais',
